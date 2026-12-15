@@ -32,5 +32,6 @@ item = installed[0]
 assert item["name"] == "skydive" and item["enabled"], item
 print("Codex lists Skydive as installed and enabled.")
 PY
+python3 tests/discovery.py "$work/ordinary-chat"
 codex plugin remove skydive@skydive-first
 codex plugin marketplace remove skydive-first
