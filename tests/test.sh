@@ -8,7 +8,8 @@ for script in install.sh "$plugin/run.sh" tests/test.sh; do /bin/bash -n "$scrip
 for file in .agents/plugins/marketplace.json "$plugin"/{plugin.json,mcp.json,.mcp.json,.codex-plugin/plugin.json}; do
   /usr/bin/python3 -m json.tool "$file" >/dev/null
 done
-xcrun swiftc -swift-version 5 -D TESTING "$plugin/src/main.swift" tests/Tests.swift -o "$tmp/tests"
+xcrun swiftc -swift-version 5 -D TESTING "$plugin/src/main.swift" "$plugin/src/Composer.swift" \
+  "$plugin/src/Desktop.swift" tests/Tests.swift tests/ComposerTests.swift -o "$tmp/tests"
 "$tmp/tests"
 # Exercise the real binary and both launches without invoking its desktop tools.
 export HOME="$tmp/test home"

@@ -16,7 +16,7 @@ if [[ -L "$cache" || ! -d "$cache" || ! -O "$cache" || "$(stat -f %Lp "$cache")"
   echo "Skydive requires a private cache directory owned by you with permissions 0700." >&2
   exit 1
 fi
-key="$(/usr/bin/shasum -a 256 src/main.swift src/Desktop.swift run.sh | /usr/bin/shasum -a 256 | cut -d ' ' -f 1)"
+key="$(/usr/bin/shasum -a 256 src/main.swift src/Composer.swift src/Desktop.swift run.sh | /usr/bin/shasum -a 256 | cut -d ' ' -f 1)"
 binary="$cache/skydive-$(uname -m)-$key"
 if [[ ! -x "$binary" || -L "$binary" ]]; then
   if ! xcrun --find swiftc >/dev/null 2>&1; then
@@ -25,7 +25,7 @@ if [[ ! -x "$binary" || -L "$binary" ]]; then
   fi
   build="$(mktemp -d "$cache/build.XXXXXXXX")"
   trap 'rm -rf -- "$build"' EXIT
-  xcrun swiftc -swift-version 5 -O -whole-module-optimization src/main.swift src/Desktop.swift -o "$build/skydive" >&2
+  xcrun swiftc -swift-version 5 -O -whole-module-optimization src/main.swift src/Composer.swift src/Desktop.swift -o "$build/skydive" >&2
   mv -f "$build/skydive" "$binary"
   rmdir "$build"
   trap - EXIT

@@ -1,6 +1,6 @@
 {
   "name": "skydive",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Hand Mac desktop tasks directly to OpenAI Skydive from local Codex and compatible MCP clients.",
   "author": {
     "name": "Skydive First contributors"

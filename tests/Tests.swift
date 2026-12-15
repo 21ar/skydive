@@ -18,6 +18,7 @@ private final class Fake: Driver {
 }
 
 func runTests() {
+    testComposer()
     var instances: [Int] = []
     var launches = 0
     var waits = 0

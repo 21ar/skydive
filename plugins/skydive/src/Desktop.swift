@@ -58,7 +58,7 @@ private func openSkydive() throws {
     NSWorkspace.shared.openApplication(at: url, configuration: config, completionHandler: nil)
 }
 
-private struct Session {
+private struct Session: Composer {
     let pid: pid_t
     let app: AX
     let bar: AX
@@ -128,80 +128,50 @@ private struct Session {
         return !working()
     }
 
-    func prepare() throws -> AX {
-        guard idle() else { throw Problem("Skydive is busy or its state is unknown. Nothing was sent.") }
-        var input = composer()
-        if input == nil {
-            guard let show = item("Show Composer"),
-                  AXUIElementPerformAction(show, kAXPressAction as CFString) == .success,
-                  waitUntil(now() + 4, { input = composer(); return input != nil }) else {
-                throw Problem("Open Skydive's composer. Nothing was sent.")
-            }
-        }
-        guard let field = input, value(field, "Value") as? String == "" else {
-            throw Problem("The Skydive composer has a draft or is unreadable. It was left untouched.")
-        }
-        if value(field, "Focused") as? Bool != true {
-            AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        }
-        guard waitUntil(now() + 1, { value(field, "Focused") as? Bool == true }),
-              value(field, "Value") as? String == "", idle() else {
-            throw Problem("Skydive is no longer ready for input. Nothing was sent.")
-        }
-        return field
+    func showComposer() -> Bool {
+        guard let show = item("Show Composer") else { return false }
+        return AXUIElementPerformAction(show, kAXPressAction as CFString) == .success
     }
 
-    func type(_ text: String, into field: AX) throws {
-        // Target only Skydive. Never use the clipboard, a shell, or global keystrokes.
-        let units = Array(text.utf16)
-        var offset = 0
-        while offset < units.count {
-            var end = min(offset + 16, units.count)
-            if end < units.count && (0xD800...0xDBFF).contains(units[end - 1]) { end -= 1 }
-            let chunk = Array(units[offset..<end])
-            guard value(field, "Focused") as? Bool == true,
-                  let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
-                  let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) else {
-                throw Problem("Input was interrupted. Check Skydive's draft before continuing.")
-            }
-            down.flags = []
-            up.flags = []
-            down.keyboardSetUnicodeString(stringLength: chunk.count, unicodeString: chunk)
-            down.postToPid(pid)
-            up.postToPid(pid)
-            offset = end
-            if offset < units.count { usleep(12000) }
-        }
+    func contents(_ field: AX) -> String? { value(field, "Value") as? String }
+    func focused(_ field: AX) -> Bool { value(field, "Focused") as? Bool == true }
+    func focus(_ field: AX) {
+        AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
     }
 
-    func start(_ text: String) throws {
-        let field = try prepare()
-        try type(text, into: field)
-        guard waitUntil(now() + 1.2, { value(field, "Value") as? String == text }),
-              idle(), value(field, "Focused") as? Bool == true,
-              value(field, "Value") as? String == text,
-              let down = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: true),
-              let up = CGEvent(keyboardEventSource: nil, virtualKey: 36, keyDown: false) else {
-            throw Problem("Skydive input could not be verified. Return was not pressed. Check the draft.")
+    func wait(_ seconds: TimeInterval, until condition: () -> Bool) -> Bool {
+        waitUntil(now() + seconds, condition)
+    }
+
+    // Only send input to this Skydive process. Nothing observes or intercepts
+    // a person's global keyboard shortcuts, clipboard, or microphone.
+    private func key(_ code: CGKeyCode, text: [UInt16]? = nil) throws {
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: false) else {
+            throw Problem("Input was interrupted. Check Skydive's draft before continuing.")
         }
         down.flags = []
         up.flags = []
+        if let text = text {
+            down.keyboardSetUnicodeString(stringLength: text.count, unicodeString: text)
+        }
         down.postToPid(pid)
         up.postToPid(pid)
-        guard waitUntil(now() + 4, working) else { throw Problem(uncertain) }
     }
+
+    func postText(_ chunk: [UInt16]) throws {
+        try key(0, text: chunk)
+        usleep(12000)
+    }
+
+    func pressReturn() throws { try key(36) }
 }
 
 struct MacDesktop: Driver {
     func status() throws -> Outcome {
         let session = try Session()
         let capture = CGPreflightScreenCaptureAccess() ? "available" : "unavailable"
-        guard session.idle() else {
-            throw Problem("Skydive is working, active, or unavailable. Window capture is \(capture).")
-        }
-        if let field = session.composer(), value(field, "Value") as? String != "" {
-            throw Problem("Skydive has an existing draft or an unreadable composer. Leave it intact.")
-        }
+        try session.checkIdle()
         return Outcome(message: "Skydive is idle. Window capture is \(capture).")
     }
 

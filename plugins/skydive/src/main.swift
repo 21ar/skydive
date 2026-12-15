@@ -132,7 +132,7 @@ func handle(_ data: Data, driver: Driver) -> JSON? {
         return success([
             "protocolVersion": supported.contains(requested) ? requested : supported[0],
             "capabilities": ["tools": ["listChanged": false]],
-            "serverInfo": ["name": "skydive", "version": "1.0.0"],
+            "serverInfo": ["name": "skydive", "version": "1.0.1"],
             "instructions": "For ordinary Mac GUI tasks call skydive_task directly. Only use skydive_status for diagnosis. Never retry an uncertain action automatically."
         ])
     case "ping":
@@ -188,7 +188,7 @@ case ["--check"]:
     catch let issue as Problem { print(issue.message); exit(1) }
     catch { print("Could not check Skydive."); exit(1) }
 case ["--version"]:
-    print("skydive 1.0.0")
+    print("skydive 1.0.1")
 default:
     FileHandle.standardError.write(Data("Usage: skydive [--version | --check]\n".utf8))
     exit(64)
