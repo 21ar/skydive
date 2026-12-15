@@ -1,0 +1,6 @@
+interface:
+  display_name: "Skydive First"
+  short_description: "Use Skydive for Mac tasks"
+  default_prompt: "Open Calculator on my Mac."
+policy:
+  allow_implicit_invocation: true

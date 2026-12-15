@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "skydive",
+  "version": "1.0.0",
+  "description": "Hand Mac desktop tasks directly to OpenAI Skydive from local Codex and compatible MCP clients.",
+  "author": {
+    "name": "Skydive First contributors"
+  },
+  "repository": "https://github.com/21ar/skydive",
+  "license": "MIT",
+  "keywords": [
+    "skydive",
+    "macos",
+    "desktop",
+    "computer-use",
+    "codex",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Skydive First",
+        "shortDescription": "Use Skydive for Mac tasks",
+        "longDescription": "Prefer Skydive when a chat needs to operate your Mac. Dispatch a task immediately or request one app window to verify the result. Requires a local Mac with Skydive.",
+        "developerName": "Skydive First contributors",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive",
+          "Write"
+        ],
+        "defaultPrompt": [
+          "Open Calculator on my Mac.",
+          "Is Skydive ready?",
+          "Calculate 246 + 137 in Calculator and check the display."
+        ],
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg"
+      }
+    }
+  }
+}
