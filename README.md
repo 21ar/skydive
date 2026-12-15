@@ -16,7 +16,7 @@ Give Astra or another local agent a direct way to hand Mac desktop tasks to [Ope
 git clone --depth 1 https://github.com/21ar/skydive.git && ./skydive/install.sh
 ```
 
-The installer builds the native tool once, registers the checkout as a local Codex marketplace and enables the plugin. Keep the folder. Start a **new local Codex chat** and open Skydive in ChatGPT on the same Mac.
+The installer builds the native tool once, registers the checkout as a local Codex marketplace and enables the plugin. Keep the folder. Complete Skydive’s first-run setup in ChatGPT on this Mac, then start a **new local Codex chat**. If Skydive is closed, a desktop task opens it when macOS can locate the app. Status checks never launch it.
 
 You need a Mac with access to Skydive, Apple's Command Line Tools (`xcode-select --install`) and a current [Codex CLI](https://developers.openai.com/codex/cli/) with plugin support. The integration uses English Skydive control labels. Allow **Accessibility** for the host running the plugin in System Settings → Privacy & Security. Returning a window image also requires **Screen Recording**. Skydive has its own setup and permissions.
 

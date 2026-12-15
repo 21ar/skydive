@@ -18,6 +18,18 @@ private final class Fake: Driver {
 }
 
 func runTests() {
+    var instances: [Int] = []
+    var launches = 0
+    var waits = 0
+    func resolve(_ canLaunch: Bool) -> Int? {
+        try? resolveClient(launchIfNeeded: canLaunch, running: { instances },
+                           launch: { launches += 1 }, waitForLaunch: { waits += 1; instances = [7] })
+    }
+    precondition(resolve(false) == nil && launches == 0 && waits == 0)
+    precondition(resolve(true) == 7 && launches == 1 && waits == 1)
+    precondition(resolve(true) == 7 && launches == 1 && waits == 1)
+    instances = [7, 8]
+    precondition(resolve(true) == nil && launches == 1 && waits == 1)
     let driver = Fake()
     func call(_ method: String, _ params: JSON = [:], notify: Bool = false) -> JSON? {
         var input: JSON = ["jsonrpc": "2.0", "method": method, "params": params]

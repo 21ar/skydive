@@ -24,4 +24,4 @@ fi
 "$cli" plugin marketplace add "$root"
 "$cli" plugin add skydive@skydive-first
 echo "Skydive First installed. Start a new local Codex chat to load it."
-echo "Open Skydive in ChatGPT on this Mac. Approve any required macOS permissions in the actual host."
+echo "Finish Skydive setup in ChatGPT once. Allow any required macOS permissions for the host running the plugin."

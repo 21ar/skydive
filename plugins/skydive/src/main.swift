@@ -8,6 +8,21 @@ struct Problem: Error {
     init(_ message: String) { self.message = message }
 }
 
+// Status stays read-only. An action may open Skydive only when it is absent.
+func resolveClient<Client>(launchIfNeeded: Bool, running: () -> [Client],
+                           launch: () throws -> Void, waitForLaunch: () -> Void) throws -> Client {
+    var clients = running()
+    if clients.isEmpty && launchIfNeeded {
+        try launch()
+        waitForLaunch()
+        clients = running()
+    }
+    guard clients.count == 1, let client = clients.first else {
+        throw Problem("Open Skydive in ChatGPT on this Mac and leave one instance running. Nothing was sent.")
+    }
+    return client
+}
+
 struct TaskRequest {
     let task: String
     let bundle: String?

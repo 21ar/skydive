@@ -41,19 +41,43 @@ private func waitUntil(_ deadline: TimeInterval, _ condition: () -> Bool) -> Boo
     return false
 }
 
+// A long-lived stdio server must give macOS a chance to refresh the running-app list.
+private func running(_ identifier: String) -> [NSRunningApplication] {
+    _ = RunLoop.current.run(mode: .default, before: Date())
+    return NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+}
+
+private func openSkydive() throws {
+    guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+          Bundle(url: url)?.bundleIdentifier == bundleID else {
+        throw Problem("Open Skydive in ChatGPT on this Mac. macOS could not find a launchable Skydive app.")
+    }
+    let config = NSWorkspace.OpenConfiguration()
+    config.activates = false
+    config.addsToRecentItems = false
+    NSWorkspace.shared.openApplication(at: url, configuration: config, completionHandler: nil)
+}
+
 private struct Session {
     let pid: pid_t
     let app: AX
-    let menu: [AX]
+    let bar: AX
 
-    init() throws {
+    init(launchIfNeeded: Bool = false) throws {
         guard AXIsProcessTrusted() else {
             throw Problem("Allow Accessibility for the Mac host running this plugin in System Settings > Privacy & Security, then restart that host.")
         }
-        let clients = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
-        guard clients.count == 1, let client = clients.first else {
-            throw Problem("Open Skydive in ChatGPT on this Mac and leave one instance running.")
-        }
+        let client = try resolveClient(
+            launchIfNeeded: launchIfNeeded,
+            running: { running(bundleID) },
+            launch: openSkydive,
+            waitForLaunch: {
+                _ = waitUntil(now() + 5) {
+                    RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.02))
+                    return running(bundleID).contains { $0.isFinishedLaunching }
+                }
+            }
+        )
         pid = client.processIdentifier
         let element = AXUIElementCreateApplication(client.processIdentifier)
         app = element
@@ -61,15 +85,17 @@ private struct Session {
         guard let bar = value(element, "MenuBar"), CFGetTypeID(bar) == AXUIElementGetTypeID() else {
             throw Problem("Cannot read Skydive's menu. Check Accessibility and reopen Skydive.")
         }
-        menu = children(bar as! AX).filter { value($0, "Title") as? String == "Session" }
-            .flatMap { children($0) }.flatMap { children($0) }
-        guard !menu.isEmpty else {
+        self.bar = bar as! AX
+        guard item("Stop Skydive") != nil else {
             throw Problem("Skydive's English Session menu is unavailable. Check the app language and version.")
         }
     }
 
     func item(_ title: String) -> AX? {
-        menu.first { value($0, "Title") as? String == title }
+        // Skydive can rebuild its menu when a session starts or stops.
+        children(bar).filter { value($0, "Title") as? String == "Session" }
+            .flatMap { children($0) }.flatMap { children($0) }
+            .first { value($0, "Title") as? String == title }
     }
 
     func lookup(_ check: (AX) -> Bool) -> AX? {
@@ -189,10 +215,10 @@ struct MacDesktop: Driver {
         guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
             throw Problem("Another chat is using Skydive. Nothing was sent.")
         }
-        let session = try Session()
         if request.bundle != nil && !CGPreflightScreenCaptureAccess() {
             throw Problem("Allow Screen Recording for this host to return a window. Nothing was sent.")
         }
+        let session = try Session(launchIfNeeded: true)
         try session.start(request.task)
         guard let target = request.bundle else {
             return Outcome(message: "Skydive started the task. Completion has not been verified.")
@@ -230,7 +256,7 @@ private func privateDirectory() throws -> URL {
 }
 
 private func captureWindow(_ target: String, in directory: URL) throws -> Data {
-    let pids = Set(NSRunningApplication.runningApplications(withBundleIdentifier: target).map { $0.processIdentifier })
+    let pids = Set(running(target).map { $0.processIdentifier })
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
         as? [[String: Any]] ?? []
     guard let window = windows.first(where: {
