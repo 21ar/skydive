@@ -11,3 +11,4 @@ jobs:
         with:
           persist-credentials: false
       - run: bash tests/test.sh
+      - run: bash tests/codex.sh
