@@ -2,6 +2,9 @@
 import contextlib
 import io
 import json
+import os
+import tempfile
+from pathlib import Path
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -78,6 +81,39 @@ class LiveCheckTests(unittest.TestCase):
             self.assertEqual(requests[-1]["params"], {
                 "name": "skydive_task", "arguments": {"task": "one request"},
             })
+
+    @unittest.skipUnless(os.environ.get("SKYDIVE_TEST_EXECUTABLE"), "Run tests/test.sh for stdio")
+    def test_swift_stdio_and_two_disposable_processes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            receipt = base / "receipt"
+            runner = base / "runner.sh"
+            runner.write_text('exec "$SKYDIVE_TEST_EXECUTABLE" --simulate-stdio\n')
+            target = base / "window"
+            target.write_text("""#!/bin/bash
+set -eu
+printf 'READY 42\\n'
+if [[ "$1" == plugin ]]; then
+  for n in {1..100}; do
+    if [[ -s "$SKYDIVE_TEST_RECEIPT" ]]; then break; fi
+    sleep 0.03
+  done
+  grep -Fq "Verify $2" "$SKYDIVE_TEST_RECEIPT" || exit 1
+elif [[ "$1" == manual ]]; then
+  if grep -Fq "Verify $2" "$SKYDIVE_TEST_RECEIPT"; then exit 1; fi
+else
+  exit 1
+fi
+printf 'CLICKED %s\\n' "$2"
+""")
+            target.chmod(0o700)
+            report = io.StringIO()
+            with patch.dict(os.environ, {"SKYDIVE_TEST_RECEIPT": str(receipt)}), \
+                    contextlib.redirect_stdout(report):
+                live.check(str(target), str(runner))
+            self.assertIn("PASS 1/2", report.getvalue())
+            self.assertIn("PASS 2/2", report.getvalue())
+            self.assertRegex(receipt.read_text(), r"Verify [0-9]{4}")
 
     def test_mismatched_click_rejected(self):
         with patch.object(live, "read_event", return_value="CLICKED 1001"):

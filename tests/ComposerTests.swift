@@ -135,3 +135,24 @@ func testComposer() {
     precondition(normal.returned == [unicode, request])
     print("Composer tests passed for busy sessions, drafts, manual takeover, loss of focus, Unicode, uncertain submissions and reuse.")
 }
+
+// Enabled only in the test executable. Drive real stdio and the handoff logic
+// with an in-memory composer while the verifier waits for a matching event.
+struct SimulatedDesktop: Driver {
+    func status() throws -> Outcome {
+        try TestComposer().checkIdle()
+        return Outcome(message: "Skydive is idle.")
+    }
+
+    func submit(_ request: TaskRequest) throws -> Outcome {
+        let composer = TestComposer()
+        try composer.start(request.task)
+        guard let file = ProcessInfo.processInfo.environment["SKYDIVE_TEST_RECEIPT"],
+              !FileManager.default.fileExists(atPath: file),
+              composer.returned == [request.task], request.bundle == nil else {
+            throw Problem("Duplicate or invalid simulated handoff.")
+        }
+        try request.task.write(toFile: file, atomically: true, encoding: .utf8)
+        return Outcome(message: "Skydive started the simulated task.")
+    }
+}

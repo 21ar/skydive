@@ -18,6 +18,10 @@ private final class Fake: Driver {
 }
 
 func runTests() {
+    if CommandLine.arguments.dropFirst().first == "--simulate-stdio" {
+        serve(SimulatedDesktop())
+        return
+    }
     testComposer()
     var instances: [Int] = []
     var launches = 0

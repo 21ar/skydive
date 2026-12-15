@@ -13,7 +13,7 @@ xcrun swiftc -swift-version 5 -D TESTING "$plugin/src/main.swift" "$plugin/src/C
 "$tmp/tests"
 # Build the attended check but test its orchestration only with inert fixtures.
 xcrun swiftc -swift-version 5 tests/LiveWindow.swift -o "$tmp/SkydiveCheck"
-/usr/bin/python3 -B tests/test_live.py
+SKYDIVE_TEST_EXECUTABLE="$tmp/tests" /usr/bin/python3 -B tests/test_live.py
 # Exercise the real binary and both launches without invoking its desktop tools.
 export HOME="$tmp/test home"
 mkdir -p "$HOME" "$tmp/bin"
@@ -38,3 +38,19 @@ test "$(wc -l < "$tmp/output" | tr -d ' ')" = 3
 grep -q 'skydive_task' "$tmp/output"
 grep -q 'skydive_status' "$tmp/output"
 echo "macOS build, installer, warm start and stdio checks passed."
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+  # This hosted runner has no signed-in Skydive. Discovery must still work
+  # and a read-only status request must tell the caller what is missing.
+  /usr/bin/python3 -B - "$plugin/run.sh" <<'PY'
+import sys
+sys.path.insert(0, "tests")
+from live import call, CheckError
+try:
+    call(sys.argv[1])
+except CheckError as error:
+    assert "Accessibility" in str(error) or "Open Skydive" in str(error), error
+    print("Missing Mac access produced a clear read-only status error.")
+else:
+    raise AssertionError("Unexpected ready Skydive session on CI")
+PY
+fi
