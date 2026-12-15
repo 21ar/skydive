@@ -6,4 +6,6 @@ For another local MCP client, register just one stdio server named `skydive`. Us
 
 After installation, use a new local session. Check `skydive_status` once if readiness verification is requested. Leave macOS consent to the user. Do not operate their desktop as part of setup. Report installation and live desktop readiness separately.
 
-For normal GUI requests, call `skydive_task` directly. Skip preflight calls. Follow the bundled skill. For development run `bash tests/test.sh` on macOS. Tests use a fake driver and must never submit a desktop action.
+For normal GUI requests, call `skydive_task` directly. Skip preflight calls. Follow the bundled skill. For development run `bash tests/test.sh` on macOS. Automated tests use simulated controls and must never submit a desktop action.
+
+When the user explicitly requests a live check, run `./test-live.sh` on the attended Mac with Skydive open and idle. The test asks the user to make the second request directly in Skydive. Never press the verification buttons yourself. Report the two results separately, including any step that could not run. Never imply a passing CI run verified the signed-in app.

@@ -4,13 +4,16 @@ cd -P -- "$(dirname -- "$0")/.."
 plugin=plugins/skydive
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
-for script in install.sh "$plugin/run.sh" tests/test.sh; do /bin/bash -n "$script"; done
+for script in install.sh test-live.sh "$plugin/run.sh" tests/test.sh; do /bin/bash -n "$script"; done
 for file in .agents/plugins/marketplace.json "$plugin"/{plugin.json,mcp.json,.mcp.json,.codex-plugin/plugin.json}; do
   /usr/bin/python3 -m json.tool "$file" >/dev/null
 done
 xcrun swiftc -swift-version 5 -D TESTING "$plugin/src/main.swift" "$plugin/src/Composer.swift" \
   "$plugin/src/Desktop.swift" tests/Tests.swift tests/ComposerTests.swift -o "$tmp/tests"
 "$tmp/tests"
+# Build the attended check but test its orchestration only with inert fixtures.
+xcrun swiftc -swift-version 5 tests/LiveWindow.swift -o "$tmp/SkydiveCheck"
+/usr/bin/python3 -B tests/test_live.py
 # Exercise the real binary and both launches without invoking its desktop tools.
 export HOME="$tmp/test home"
 mkdir -p "$HOME" "$tmp/bin"

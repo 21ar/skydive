@@ -33,6 +33,19 @@ The local MCP process stays warm. A task needs no preliminary status tool, cloud
 
 **Scope.** This is a tool preference for chats that load this local plugin. The chat host and model still choose tools. It cannot intercept built-in calls globally or give a web or mobile ChatGPT session access to your Mac. The plugin uses the Skydive app's Accessibility interface, which can change across releases. It is an independent project.
 
+## Check both ways of using Skydive
+
+On a signed-in Mac, open Skydive and leave it idle with no draft. Hide sensitive windows. From this checkout run the optional live test.
+
+```bash
+./test-live.sh
+```
+
+1. Keep the temporary **Skydive Check** window visible. The test sends a single request through the plugin to click a numbered button. The test requires a matching click and a return to idle.
+2. The test connection closes. Ask Skydive directly by voice or text to click the new numbered button, using the words shown in the window. This step checks the same Skydive process for its **Working** indicator and a matching click. Leave both buttons to Skydive.
+
+Look for **PASS 1/2** and **PASS 2/2** in Terminal. Close the window to cancel. If an action is still running, use **Stop Skydive** before trying again. No automatic retry occurs. This check uses the bridge from your checkout and the permissions of the host that runs it. The normal installer and chats never run this check. It requests no screenshots and makes no changes to Skydive settings.
+
 ## Other local agents
 
 For an MCP client with local stdio support, clone this repo and add the following server once. Replace the example path with the absolute path to your checkout. Skip this if you installed the Codex plugin.
