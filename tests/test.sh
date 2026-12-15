@@ -6,7 +6,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
 for script in install.sh "$plugin/run.sh" tests/test.sh; do /bin/bash -n "$script"; done
 for file in .agents/plugins/marketplace.json "$plugin"/{plugin.json,mcp.json,.mcp.json,.codex-plugin/plugin.json}; do
-  /usr/bin/plutil -lint "$file"
+  /usr/bin/python3 -m json.tool "$file" >/dev/null
 done
 xcrun swiftc -swift-version 5 -D TESTING "$plugin/src/main.swift" tests/Tests.swift -o "$tmp/tests"
 "$tmp/tests"
